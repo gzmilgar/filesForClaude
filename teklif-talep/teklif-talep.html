@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kimin Şapkası Kimin Başında? · Teklif Talep Sayfası</title>
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 15mm 18mm 15mm;
+    @bottom-left  { content: "NTT DATA — SAP PRACTICE"; font-family: "DejaVu Sans Mono", monospace; font-size: 6.5pt; letter-spacing: 1.5px; color: #b03a2e; }
+    @bottom-center{ content: "TEKLİF TALEP · ARAMIZDA"; font-family: "DejaVu Sans Mono", monospace; font-size: 6.5pt; letter-spacing: 1.5px; color: #8a8378; }
+    @bottom-right { content: "SAYFA " counter(page) " / " counter(pages); font-family: "DejaVu Sans Mono", monospace; font-size: 6.5pt; letter-spacing: 1.5px; color: #8a8378; }
+  }
+
+  * { box-sizing: border-box; }
+  html { -weasy-hyphens: auto; }
+
+  body {
+    font-family: "DejaVu Serif", Georgia, serif;
+    color: #211d18;
+    margin: 0;
+    font-size: 9.4pt;
+    line-height: 1.5;
+  }
+
+  .mono { font-family: "DejaVu Sans Mono", monospace; letter-spacing: 1.2px; text-transform: uppercase; }
+
+  /* ---------- MASTHEAD ---------- */
+  .masthead {
+    border-top: 3px solid #211d18;
+    border-bottom: 1px solid #211d18;
+    padding: 5px 0 7px 0;
+    display: flex;
+    justify-content: space-between;
+    font-size: 6.8pt;
+  }
+  .masthead .mono { color: #b03a2e; }
+  .masthead .right { color: #6f685c; }
+
+  /* ---------- HERO ---------- */
+  .hero { padding: 18px 0 10px 0; border-bottom: 1px solid #d8d2c5; }
+  .kicker { font-size: 7pt; color: #6f685c; margin-bottom: 10px; }
+  .kicker b { color: #b03a2e; }
+  h1.title {
+    font-size: 38pt;
+    line-height: 0.98;
+    margin: 0 0 8px 0;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .subtitle {
+    font-size: 13pt;
+    font-style: italic;
+    color: #4a443a;
+    margin: 0 0 14px 0;
+  }
+  .hero-meta {
+    display: flex;
+    gap: 0;
+    border-top: 1px solid #d8d2c5;
+    padding-top: 10px;
+  }
+  .hero-meta .cell {
+    flex: 1;
+    padding-right: 12px;
+    border-right: 1px solid #e6e1d6;
+  }
+  .hero-meta .cell:last-child { border-right: 0; }
+  .hero-meta .lbl { font-size: 6.2pt; color: #8a8378; margin-bottom: 3px; }
+  .hero-meta .val { font-size: 9pt; font-weight: 700; }
+
+  /* ---------- SECTIONS ---------- */
+  section { margin-top: 18px; }
+  .sec-head { border-bottom: 1px solid #211d18; padding-bottom: 4px; margin-bottom: 12px; }
+  .sec-num { font-size: 6.5pt; color: #b03a2e; display: block; margin-bottom: 3px; }
+  .sec-head h2 { font-size: 16pt; margin: 0; font-weight: 700; letter-spacing: -0.3px; }
+  .sec-head .lead { font-size: 8.2pt; font-style: italic; color: #6f685c; margin-top: 2px; }
+
+  p { margin: 0 0 8px 0; }
+  .lead-para { font-size: 9.8pt; line-height: 1.55; }
+  .drop { float: left; font-size: 34pt; line-height: 0.7; padding: 4px 6px 0 0; font-weight: 700; color: #b03a2e; }
+
+  /* feature row */
+  .features { display: flex; gap: 10px; margin: 12px 0 4px 0; }
+  .feature { flex: 1; border: 1px solid #d8d2c5; padding: 9px 10px; }
+  .feature .ft-lbl { font-size: 6pt; color: #b03a2e; margin-bottom: 4px; }
+  .feature .ft-h { font-size: 9.5pt; font-weight: 700; margin-bottom: 3px; }
+  .feature .ft-d { font-size: 7.6pt; color: #4a443a; line-height: 1.35; }
+
+  /* ---------- QUESTION SET ---------- */
+  .group { margin-bottom: 13px; break-inside: avoid; }
+  .group-head {
+    display: flex; align-items: baseline; gap: 8px;
+    background: #f4f1ea; border-left: 3px solid #b03a2e;
+    padding: 5px 9px; margin-bottom: 8px;
+  }
+  .group-head .gnum { font-size: 7.5pt; font-weight: 700; color: #b03a2e; }
+  .group-head .gname { font-size: 10pt; font-weight: 700; }
+  .group-head .gtag { margin-left: auto; font-size: 6pt; color: #8a8378; }
+
+  .q { margin: 0 0 9px 0; padding-left: 2px; break-inside: avoid; }
+  .q .qtext { font-size: 8.8pt; font-weight: 700; margin-bottom: 3px; }
+  .q .qhint { font-size: 7.2pt; font-style: italic; color: #8a8378; margin-bottom: 4px; }
+  .answer-line { border-bottom: 1px dotted #b8b1a3; height: 11px; margin-bottom: 3px; }
+
+  .opts { font-size: 7.8pt; color: #3a352d; }
+  .opts .opt { display: inline-block; margin: 0 12px 3px 0; white-space: nowrap; }
+  .box { display: inline-block; width: 8px; height: 8px; border: 1px solid #6f685c; margin-right: 4px; vertical-align: -1px; }
+
+  /* two-column question rows */
+  .qrow { display: flex; gap: 16px; }
+  .qrow .q { flex: 1; }
+
+  /* ---------- STEPS ---------- */
+  .steps { display: flex; gap: 0; }
+  .step { flex: 1; padding: 0 12px; border-right: 1px solid #e6e1d6; }
+  .step:first-child { padding-left: 0; }
+  .step:last-child { border-right: 0; padding-right: 0; }
+  .step .snum { font-size: 18pt; font-weight: 700; color: #b03a2e; line-height: 1; }
+  .step .sh { font-size: 8.6pt; font-weight: 700; margin: 5px 0 3px 0; }
+  .step .sd { font-size: 7.6pt; color: #4a443a; line-height: 1.4; }
+
+  /* ---------- CONTACT / FOOTER BLOCK ---------- */
+  .contact {
+    border: 1px solid #211d18; padding: 14px 16px; margin-top: 16px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .contact .c-left .ct { font-size: 11pt; font-weight: 700; }
+  .contact .c-left .cs { font-size: 8pt; font-style: italic; color: #6f685c; }
+  .contact .c-right { text-align: right; font-size: 8pt; line-height: 1.7; }
+  .contact .c-right b { color: #b03a2e; }
+
+  .endnote { margin-top: 14px; padding-top: 8px; border-top: 3px solid #211d18; font-size: 6.6pt; color: #8a8378; display: flex; justify-content: space-between; }
+  .endnote .stamp { color: #b03a2e; }
+
+  .pullquote { font-size: 12pt; font-style: italic; text-align: center; color: #211d18; margin: 14px 0; padding: 0 20px; }
+</style>
+</head>
+<body>
+
+  <!-- MASTHEAD -->
+  <div class="masthead">
+    <span class="mono">NTT DATA — SAP PRACTICE · ETKİNLİK</span>
+    <span class="mono right">VOL. 01 / 2026 · TEKLİF TALEP</span>
+  </div>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="kicker mono">ETKİNLİK TEKLİF TALEP SAYFASI &nbsp;·&nbsp; <b>BRIEF & BAŞVURU FORMU</b></div>
+    <h1 class="title">Kimin Şapkası<br>Kimin Başında?</h1>
+    <p class="subtitle">Rol değişimli, oyunlaştırılmış “lessons learned” atölyesi — ekibinize özel teklif için kısa brief.</p>
+    <div class="hero-meta">
+      <div class="cell"><div class="lbl mono">FORMAT</div><div class="val">Hat-Swap Atölye</div></div>
+      <div class="cell"><div class="lbl mono">SÜRE</div><div class="val">3 saat / yarım gün</div></div>
+      <div class="cell"><div class="lbl mono">EKİP</div><div class="val">6–24 katılımcı</div></div>
+      <div class="cell"><div class="lbl mono">DİL</div><div class="val">TR / EN</div></div>
+      <div class="cell"><div class="lbl mono">YER</div><div class="val">Yerinde / Online</div></div>
+    </div>
+  </div>
+
+  <!-- §01 ETKİNLİK NEDİR -->
+  <section>
+    <div class="sec-head">
+      <span class="sec-num mono">§ 01 &nbsp; ETKİNLİK</span>
+      <h2>Nedir, ne çözer?</h2>
+      <div class="lead">Teklif istemeden önce — masada ne var?</div>
+    </div>
+    <p class="lead-para"><span class="drop">K</span>imin Şapkası Kimin Başında, danışmanlık ekiplerini gerçek bir SAP vakasının
+    (“MARJ-7”) etrafında rol değiştirerek çalıştıran bir atölyedir. Junior mimar gibi, proje yöneticisi üst yönetim gibi
+    düşünür; herkes bir başkasının gözünden aynı probleme bakar. Amaç: kör noktaları görmek, doğru soruyu sormayı
+    öğrenmek ve teşhis–quick win–mimari vizyon hattını tek oturumda deneyimlemek.</p>
+
+    <div class="features">
+      <div class="feature">
+        <div class="ft-lbl mono">KİME UYGUN</div>
+        <div class="ft-h">Danışmanlık & IT ekipleri</div>
+        <div class="ft-d">SAP/ERP danışmanları, çözüm mimarları, PY’ler, presales ve müşteri ekipleri için takım atölyesi.</div>
+      </div>
+      <div class="feature">
+        <div class="ft-lbl mono">NE KAZANDIRIR</div>
+        <div class="ft-h">Soru sorma kası + ortak dil</div>
+        <div class="ft-d">Gizli ipuçlarını doğru soruyla açan, paydaş çatışmasını yöneten, risk skoru üreten bir ekip refleksi.</div>
+      </div>
+      <div class="feature">
+        <div class="ft-lbl mono">ÇIKTI</div>
+        <div class="ft-h">Teşhis · Quick win · Vizyon</div>
+        <div class="ft-d">Mevcut durum teşhisi, 0–4 hafta iyileştirmeler, hedef mimari önerisi ve gerekçeli risk değerlendirmesi.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- §02 SORU SETİ -->
+  <section>
+    <div class="sec-head">
+      <span class="sec-num mono">§ 02 &nbsp; TEKLİF SORU SETİ</span>
+      <h2>Brief soruları. Doldurun, teklif çıksın.</h2>
+      <div class="lead">Bu formu ne kadar dolu gönderirseniz, teklifimiz o kadar hızlı ve isabetli olur.</div>
+    </div>
+
+    <!-- GROUP A -->
+    <div class="group">
+      <div class="group-head"><span class="gnum mono">A</span><span class="gname">Kurum & İletişim</span><span class="gtag mono">ZORUNLU</span></div>
+      <div class="qrow">
+        <div class="q"><div class="qtext">A1 · Kurum / şirket adı</div><div class="answer-line"></div></div>
+        <div class="q"><div class="qtext">A2 · Sektör</div><div class="answer-line"></div></div>
+      </div>
+      <div class="qrow">
+        <div class="q"><div class="qtext">A3 · İletişim kişisi & ünvan</div><div class="answer-line"></div></div>
+        <div class="q"><div class="qtext">A4 · E-posta & telefon</div><div class="answer-line"></div></div>
+      </div>
+    </div>
+
+    <!-- GROUP B -->
+    <div class="group">
+      <div class="group-head"><span class="gnum mono">B</span><span class="gname">Amaç & Bağlam</span><span class="gtag mono">ZORUNLU</span></div>
+      <div class="q">
+        <div class="qtext">B1 · Bu atölyeden temel beklentiniz nedir?</div>
+        <div class="opts">
+          <span class="opt"><span class="box"></span>Takım gelişimi</span>
+          <span class="opt"><span class="box"></span>Lessons learned</span>
+          <span class="opt"><span class="box"></span>Onboarding / yeni ekip</span>
+          <span class="opt"><span class="box"></span>Presales / soru sorma</span>
+          <span class="opt"><span class="box"></span>Etkinlik / kick-off</span>
+          <span class="opt"><span class="box"></span>Diğer</span>
+        </div>
+      </div>
+      <div class="q"><div class="qtext">B2 · Hangi davranış değişikliğini görmek istersiniz? (somut bir cümle)</div><div class="answer-line"></div></div>
+      <div class="q"><div class="qtext">B3 · Bu etkinlik daha büyük bir programın parçası mı? (eğitim serisi, off-site, lansman…)</div><div class="answer-line"></div></div>
+    </div>
+
+    <!-- GROUP C -->
+    <div class="group">
+      <div class="group-head"><span class="gnum mono">C</span><span class="gname">Katılımcı Profili</span><span class="gtag mono">ZORUNLU</span></div>
+      <div class="qrow">
+        <div class="q"><div class="qtext">C1 · Toplam katılımcı sayısı</div><div class="answer-line"></div></div>
+        <div class="q"><div class="qtext">C2 · Kaç ekip / masa kurulacak?</div><div class="answer-line"></div></div>
+      </div>
+      <div class="q">
+        <div class="qtext">C3 · Kıdem dağılımı</div>
+        <div class="opts">
+          <span class="opt"><span class="box"></span>Junior</span>
+          <span class="opt"><span class="box"></span>Mid</span>
+          <span class="opt"><span class="box"></span>Senior / mimar</span>
+          <span class="opt"><span class="box"></span>Proje yönetimi</span>
+          <span class="opt"><span class="box"></span>Yönetim / C-level</span>
+          <span class="opt"><span class="box"></span>Karışık</span>
+        </div>
+      </div>
+      <div class="q"><div class="qtext">C4 · Katılımcıların SAP / teknik bilgi düzeyi nedir?</div><div class="answer-line"></div></div>
+    </div>
+
+    <!-- GROUP D -->
+    <div class="group">
+      <div class="group-head"><span class="gnum mono">D</span><span class="gname">Format & Lojistik</span><span class="gtag mono">ZORUNLU</span></div>
+      <div class="q">
+        <div class="qtext">D1 · Format</div>
+        <div class="opts">
+          <span class="opt"><span class="box"></span>Yerinde (kurumda)</span>
+          <span class="opt"><span class="box"></span>Yerinde (dış mekân)</span>
+          <span class="opt"><span class="box"></span>Online</span>
+          <span class="opt"><span class="box"></span>Hibrit</span>
+        </div>
+      </div>
+      <div class="qrow">
+        <div class="q"><div class="qtext">D2 · Şehir / lokasyon</div><div class="answer-line"></div></div>
+        <div class="q"><div class="qtext">D3 · Tercih edilen tarih(ler)</div><div class="answer-line"></div></div>
+      </div>
+      <div class="q">
+        <div class="qtext">D4 · Süre tercihi</div>
+        <div class="opts">
+          <span class="opt"><span class="box"></span>3 saat (standart)</span>
+          <span class="opt"><span class="box"></span>Yarım gün</span>
+          <span class="opt"><span class="box"></span>Tam gün</span>
+          <span class="opt"><span class="box"></span>Çok oturumlu</span>
+        </div>
+      </div>
+      <div class="q">
+        <div class="qtext">D5 · Mekân & malzeme bizden mi beklensin?</div>
+        <div class="opts">
+          <span class="opt"><span class="box"></span>Salon kurumda</span>
+          <span class="opt"><span class="box"></span>Flipchart / kalem</span>
+          <span class="opt"><span class="box"></span>İkram / catering</span>
+          <span class="opt"><span class="box"></span>Ödül / hediye</span>
+          <span class="opt"><span class="box"></span>Online platform</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- GROUP E -->
+    <div class="group">
+      <div class="group-head"><span class="gnum mono">E</span><span class="gname">İçerik & Özelleştirme</span><span class="gtag mono">OPSİYONEL</span></div>
+      <div class="q">
+        <div class="qtext">E1 · Vaka tercihi</div>
+        <div class="opts">
+          <span class="opt"><span class="box"></span>Hazır vaka (MARJ-7)</span>
+          <span class="opt"><span class="box"></span>Sektörünüze uyarlanmış</span>
+          <span class="opt"><span class="box"></span>Tamamen özel senaryo</span>
+        </div>
+      </div>
+      <div class="q"><div class="qtext">E2 · Özel senaryo isteniyorsa: hangi gerçek probleminizi işleyelim?</div><div class="answer-line"></div><div class="answer-line"></div></div>
+      <div class="qrow">
+        <div class="q"><div class="qtext">E3 · Dil tercihi (TR / EN / karma)</div><div class="answer-line"></div></div>
+        <div class="q"><div class="qtext">E4 · Markalama / kurumsal kimlik isteği?</div><div class="answer-line"></div></div>
+      </div>
+    </div>
+
+    <!-- GROUP F -->
+    <div class="group">
+      <div class="group-head"><span class="gnum mono">F</span><span class="gname">Çıktılar & Beklentiler</span><span class="gtag mono">OPSİYONEL</span></div>
+      <div class="q">
+        <div class="qtext">F1 · Hangi çıktıları istersiniz?</div>
+        <div class="opts">
+          <span class="opt"><span class="box"></span>Atölye sonuç raporu</span>
+          <span class="opt"><span class="box"></span>Katılım sertifikası</span>
+          <span class="opt"><span class="box"></span>Fotoğraf / kayıt</span>
+          <span class="opt"><span class="box"></span>Aksiyon listesi</span>
+          <span class="opt"><span class="box"></span>Takip oturumu</span>
+        </div>
+      </div>
+      <div class="q"><div class="qtext">F2 · Başarıyı nasıl ölçeceksiniz? (anket, takip, KPI…)</div><div class="answer-line"></div></div>
+    </div>
+
+    <!-- GROUP G -->
+    <div class="group">
+      <div class="group-head"><span class="gnum mono">G</span><span class="gname">Bütçe & Zaman Çizelgesi</span><span class="gtag mono">ZORUNLU</span></div>
+      <div class="q">
+        <div class="qtext">G1 · Yaklaşık bütçe aralığı</div>
+        <div class="opts">
+          <span class="opt"><span class="box"></span>&lt; 50K ₺</span>
+          <span class="opt"><span class="box"></span>50–100K ₺</span>
+          <span class="opt"><span class="box"></span>100–200K ₺</span>
+          <span class="opt"><span class="box"></span>200K+ ₺</span>
+          <span class="opt"><span class="box"></span>Öneriye açık</span>
+        </div>
+      </div>
+      <div class="q">
+        <div class="qtext">G2 · Karar / aciliyet</div>
+        <div class="opts">
+          <span class="opt"><span class="box"></span>Bu ay</span>
+          <span class="opt"><span class="box"></span>1–3 ay</span>
+          <span class="opt"><span class="box"></span>3+ ay</span>
+          <span class="opt"><span class="box"></span>Araştırma aşaması</span>
+        </div>
+      </div>
+      <div class="q"><div class="qtext">G3 · Eklemek istediğiniz her şey (kısıt, beklenti, özel istek):</div><div class="answer-line"></div><div class="answer-line"></div></div>
+    </div>
+  </section>
+
+  <!-- §03 NEXT STEPS -->
+  <section>
+    <div class="sec-head">
+      <span class="sec-num mono">§ 03 &nbsp; SONRAKİ ADIMLAR</span>
+      <h2>Formdan teklife. 3 adım.</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><div class="snum">01</div><div class="sh">Brief’i gönderin</div><div class="sd">Bu formu doldurup bize iletin. Eksik alan olsa da gönderebilirsiniz — kalanını birlikte tamamlarız.</div></div>
+      <div class="step"><div class="snum">02</div><div class="sh">30 dk keşif</div><div class="sd">2 iş günü içinde dönüş yapar, kısa bir keşif görüşmesiyle amaç ve kapsamı netleştiririz.</div></div>
+      <div class="step"><div class="snum">03</div><div class="sh">Net teklif</div><div class="sd">Kapsam, format, süre ve fiyatı içeren özel teklifinizi sunarız. Beğenirseniz tarihi birlikte sabitleriz.</div></div>
+    </div>
+
+    <p class="pullquote">“Doğru soru, gizli gerçeği açar.”</p>
+  </section>
+
+  <!-- CONTACT -->
+  <div class="contact">
+    <div class="c-left">
+      <div class="ct">Teklif almaya hazır mısınız?</div>
+      <div class="cs">Formu doldurun — gerisini biz halledelim.</div>
+    </div>
+    <div class="c-right">
+      <div><b>E-POSTA</b> &nbsp; sap.practice@nttdata.com</div>
+      <div><b>WEB</b> &nbsp; nttdata.com/tr/kimin-sapkasi</div>
+      <div><b>TALEP</b> &nbsp; Bu PDF’i doldurup yanıtlayın</div>
+    </div>
+  </div>
+
+  <div class="endnote">
+    <span class="mono">VAKA MARJ-7 · FORMAT HAT-SWAP · SÜRÜM V1 · 2026</span>
+    <span class="mono stamp">TEKLİF TALEP — 01/01</span>
+  </div>
+
+</body>
+</html>
