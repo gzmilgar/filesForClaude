@@ -16,16 +16,22 @@ iskelet implementasyonu. Banka dokümanındaki 5 metodun birebir karşılığıd
 
 ## Operasyonlar
 
-Tüm operasyonlar işlem odaklı olduğu için `POST` olarak modellenmiştir.
-Base path: `/okul-ailem/kmh/v1`
+REST semantiği: **sorgulama operasyonları GET** (parametreler query
+string'de), **durum değiştiren bildirimler POST** (JSON gövde).
+SICF base path: `/sap/bc/okulailem_kmh`
 
 | # | Banka dokümanındaki adı | Endpoint |
 |---|---|---|
-| 1 | Abone Sorgu | `POST /subscriber-query` |
-| 2 | Talimat KMH Bildirim Öncesi Sorgu | `POST /instruction-prequery` |
+| 1 | Abone Sorgu | `GET /subscriber-query?studentNo=..&collectionType=..` |
+| 2 | Talimat KMH Bildirim Öncesi Sorgu | `GET /instruction-prequery?studentNo=..&collectionType=..` |
 | 3 | Talimat KMH Bildirim | `POST /instruction-notification` |
-| 4 | KMH Taksitli Borçları Sorgulama | `POST /installment-debt-query` |
+| 4 | KMH Taksitli Borçları Sorgulama | `GET /installment-debt-query?studentNo=..&planId=..&collectionType=..` |
 | 5 | Tahsilat Bildirim | `POST /collection-notification` |
+
+Not: GET parametreleri URL'de taşındığı için proxy/sunucu access
+log'larında görünür — `studentNo` gibi alanlar için log maskeleme
+yapılandırılmalı, yanıtlar `Cache-Control: no-store` ile döner (handler
+bunu otomatik ekler).
 
 ## Alan adı eşlemesi
 

@@ -26,19 +26,33 @@ tags:
 
 paths:
   /subscriber-query:
-    post:
+    get:
       tags: [Sorgulama]
       operationId: subscriberQuery
       summary: "1. Abone Sorgu"
       description: >
         Okul Ailem Mobil uzerinden arti para basvurulari icin ogrencinin
-        borc ozet bilgisini dondurur.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SubscriberQueryRequest'
+        borc ozet bilgisini dondurur. Sorgulama operasyonu oldugu icin
+        GET olarak modellenmistir; parametreler query string'dedir.
+      parameters:
+        - name: studentNo
+          in: query
+          required: true
+          schema: { type: string }
+          description: Ogrenciye ait benzersiz numara
+          example: "2090"
+        - name: termInfo
+          in: query
+          required: false
+          schema: { type: string }
+          description: Opsiyonel donem filtresi (orn. 2627 = 2026-2027)
+          example: "2627"
+        - name: collectionType
+          in: query
+          required: true
+          schema: { type: string }
+          description: Odeme turu
+          example: "EGITIM"
       responses:
         '200':
           description: Islem sonucu (is hatalari da responseCode ile doner)
@@ -51,19 +65,25 @@ paths:
         '500': { $ref: '#/components/responses/ServerError' }
 
   /instruction-prequery:
-    post:
+    get:
       tags: [Sorgulama]
       operationId: instructionPreQuery
       summary: "2. Talimat KMH Bildirim Oncesi Sorgu"
       description: >
         KMH bildirimi yapilmadan once ogrencinin mevcut odeme plani
-        bilgilerini sorgular.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/InstructionPreQueryRequest'
+        bilgilerini sorgular. Sorgulama operasyonu oldugu icin GET olarak
+        modellenmistir.
+      parameters:
+        - name: studentNo
+          in: query
+          required: true
+          schema: { type: string }
+          example: "2090"
+        - name: collectionType
+          in: query
+          required: true
+          schema: { type: string }
+          example: "EGITIM"
       responses:
         '200':
           description: Islem sonucu
@@ -99,17 +119,30 @@ paths:
         '500': { $ref: '#/components/responses/ServerError' }
 
   /installment-debt-query:
-    post:
+    get:
       tags: [Sorgulama]
       operationId: installmentDebtQuery
       summary: "4. KMH Taksitli Borclari Sorgulama"
-      description: Ogrenciye ait taksitli borc planlarinin detaylarini listeler.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/InstallmentDebtQueryRequest'
+      description: >
+        Ogrenciye ait taksitli borc planlarinin detaylarini listeler.
+        Sorgulama operasyonu oldugu icin GET olarak modellenmistir.
+      parameters:
+        - name: studentNo
+          in: query
+          required: true
+          schema: { type: string }
+          example: "2090"
+        - name: planId
+          in: query
+          required: false
+          schema: { type: string }
+          description: Opsiyonel - verilirse sadece bu plan doner
+          example: "12345678"
+        - name: collectionType
+          in: query
+          required: true
+          schema: { type: string }
+          example: "EGITIM"
       responses:
         '200':
           description: Islem sonucu
@@ -186,23 +219,6 @@ components:
           type: string
           example: "Basarili"
 
-    SubscriberQueryRequest:
-      type: object
-      required: [studentNo, collectionType]
-      properties:
-        studentNo:
-          type: string
-          description: Ogrenciye ait benzersiz numara
-          example: "2090"
-        termInfo:
-          type: string
-          description: Opsiyonel donem filtresi (orn. 2627 = 2026-2027)
-          example: "2627"
-        collectionType:
-          type: string
-          description: Odeme turu
-          example: "EGITIM"
-
     SubscriberQueryResponse:
       allOf:
         - $ref: '#/components/schemas/ResponseHeader'
@@ -235,17 +251,6 @@ components:
               type: string
               description: Egitim-ogretim donemi
               example: "2627"
-
-    InstructionPreQueryRequest:
-      type: object
-      required: [studentNo, collectionType]
-      properties:
-        studentNo:
-          type: string
-          example: "2090"
-        collectionType:
-          type: string
-          example: "EGITIM"
 
     InstructionPreQueryResponse:
       allOf:
@@ -288,21 +293,6 @@ components:
         planId:
           type: string
           description: Odeme planinin unique ID'si
-          example: "12345678"
-        collectionType:
-          type: string
-          example: "EGITIM"
-
-    InstallmentDebtQueryRequest:
-      type: object
-      required: [studentNo, collectionType]
-      properties:
-        studentNo:
-          type: string
-          example: "2090"
-        planId:
-          type: string
-          description: Opsiyonel - verilirse sadece bu plan doner
           example: "12345678"
         collectionType:
           type: string

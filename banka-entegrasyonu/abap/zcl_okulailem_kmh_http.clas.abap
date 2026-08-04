@@ -3,10 +3,11 @@
 "! SICF'te /sap/bc/ altinda bir servis node'u olusturulup
 "! Handler List'e bu sinif eklenir; orn:
 "!   /sap/bc/okulailem_kmh/subscriber-query
-"! JSON (de)serilestirme XCO kutuphanesi ile yapilir;
+"! REST semantigi:
+"!   - Sorgulama operasyonlari GET (parametreler query string'de)
+"!   - Durum degistiren bildirimler POST (JSON govde)
+"! JSON serilestirme XCO kutuphanesi ile yapilir;
 "! camelCase <-> underscore donusumu otomatiktir.
-"! Not: Cloud-ready ortamlarda (BTP / developer extensibility)
-"! karsiligi IF_HTTP_SERVICE_EXTENSION'dir.
 CLASS zcl_okulailem_kmh_http DEFINITION
   PUBLIC
   FINAL
@@ -24,7 +25,9 @@ CLASS zcl_okulailem_kmh_http DEFINITION
                  collection_notify   TYPE string VALUE '/collection-notification',
                END OF cs_path.
 
-    CONSTANTS cv_content_type TYPE string VALUE 'application/json; charset=utf-8'.
+    CONSTANTS: cv_content_type TYPE string VALUE 'application/json; charset=utf-8',
+               cv_get          TYPE string VALUE 'GET',
+               cv_post         TYPE string VALUE 'POST'.
 
     DATA mo_service TYPE REF TO zcl_okulailem_kmh_service.
 
@@ -49,6 +52,13 @@ CLASS zcl_okulailem_kmh_http DEFINITION
                 iv_code     TYPE string
                 iv_text     TYPE string.
 
+    "! Beklenen HTTP metodunu kontrol eder; uymazsa 405 doner
+    METHODS check_method
+      IMPORTING iv_actual        TYPE string
+                iv_expected      TYPE string
+                io_response      TYPE REF TO if_http_response
+      RETURNING VALUE(rv_valid)  TYPE abap_bool.
+
 ENDCLASS.
 
 
@@ -62,51 +72,80 @@ CLASS zcl_okulailem_kmh_http IMPLEMENTATION.
     DATA(lo_response) = server->response.
 
     TRY.
-        " Tum operasyonlar islem odakli oldugu icin sadece POST kabul edilir
-        IF lo_request->get_header_field( '~request_method' ) <> 'POST'.
-          send_error( io_response = lo_response
-                      iv_status   = 405
-                      iv_code     = zif_okulailem_kmh_types=>cs_response_code-invalid_request
-                      iv_text     = 'Sadece POST metodu desteklenir' ).
-          RETURN.
-        ENDIF.
-
-        DATA(lv_path) = to_lower( lo_request->get_header_field( '~path_info' ) ).
-        DATA(lv_body) = lo_request->get_cdata( ).
+        DATA(lv_method) = lo_request->get_header_field( '~request_method' ).
+        DATA(lv_path)   = to_lower( lo_request->get_header_field( '~path_info' ) ).
 
         CASE lv_path.
 
+          "----------------------------------------------------------
+          " Sorgulama operasyonlari - GET, parametreler query string'de
+          "----------------------------------------------------------
           WHEN cs_path-subscriber_query.
-            DATA ls_sub_req TYPE zif_okulailem_kmh_types=>ty_subscriber_query_req.
-            from_json( EXPORTING iv_json = lv_body CHANGING cs_data = ls_sub_req ).
+            IF check_method( iv_actual   = lv_method
+                             iv_expected = cv_get
+                             io_response = lo_response ) = abap_false.
+              RETURN.
+            ENDIF.
+            DATA(ls_sub_req) = VALUE zif_okulailem_kmh_types=>ty_subscriber_query_req(
+              student_no      = lo_request->get_form_field( 'studentNo' )
+              term_info       = lo_request->get_form_field( 'termInfo' )
+              collection_type = lo_request->get_form_field( 'collectionType' ) ).
             send_json( io_response = lo_response
                        iv_status   = 200
                        is_data     = mo_service->subscriber_query( ls_sub_req ) ).
 
           WHEN cs_path-instruction_prequery.
-            DATA ls_pre_req TYPE zif_okulailem_kmh_types=>ty_instr_prequery_req.
-            from_json( EXPORTING iv_json = lv_body CHANGING cs_data = ls_pre_req ).
+            IF check_method( iv_actual   = lv_method
+                             iv_expected = cv_get
+                             io_response = lo_response ) = abap_false.
+              RETURN.
+            ENDIF.
+            DATA(ls_pre_req) = VALUE zif_okulailem_kmh_types=>ty_instr_prequery_req(
+              student_no      = lo_request->get_form_field( 'studentNo' )
+              collection_type = lo_request->get_form_field( 'collectionType' ) ).
             send_json( io_response = lo_response
                        iv_status   = 200
                        is_data     = mo_service->instruction_prequery( ls_pre_req ) ).
 
-          WHEN cs_path-instruction_notify.
-            DATA ls_ins_req TYPE zif_okulailem_kmh_types=>ty_instr_notify_req.
-            from_json( EXPORTING iv_json = lv_body CHANGING cs_data = ls_ins_req ).
-            send_json( io_response = lo_response
-                       iv_status   = 200
-                       is_data     = mo_service->instruction_notification( ls_ins_req ) ).
-
           WHEN cs_path-debt_query.
-            DATA ls_debt_req TYPE zif_okulailem_kmh_types=>ty_debt_query_req.
-            from_json( EXPORTING iv_json = lv_body CHANGING cs_data = ls_debt_req ).
+            IF check_method( iv_actual   = lv_method
+                             iv_expected = cv_get
+                             io_response = lo_response ) = abap_false.
+              RETURN.
+            ENDIF.
+            DATA(ls_debt_req) = VALUE zif_okulailem_kmh_types=>ty_debt_query_req(
+              student_no      = lo_request->get_form_field( 'studentNo' )
+              plan_id         = lo_request->get_form_field( 'planId' )
+              collection_type = lo_request->get_form_field( 'collectionType' ) ).
             send_json( io_response = lo_response
                        iv_status   = 200
                        is_data     = mo_service->installment_debt_query( ls_debt_req ) ).
 
+          "----------------------------------------------------------
+          " Bildirim operasyonlari - POST, JSON govde
+          "----------------------------------------------------------
+          WHEN cs_path-instruction_notify.
+            IF check_method( iv_actual   = lv_method
+                             iv_expected = cv_post
+                             io_response = lo_response ) = abap_false.
+              RETURN.
+            ENDIF.
+            DATA ls_ins_req TYPE zif_okulailem_kmh_types=>ty_instr_notify_req.
+            from_json( EXPORTING iv_json = lo_request->get_cdata( )
+                       CHANGING  cs_data = ls_ins_req ).
+            send_json( io_response = lo_response
+                       iv_status   = 200
+                       is_data     = mo_service->instruction_notification( ls_ins_req ) ).
+
           WHEN cs_path-collection_notify.
+            IF check_method( iv_actual   = lv_method
+                             iv_expected = cv_post
+                             io_response = lo_response ) = abap_false.
+              RETURN.
+            ENDIF.
             DATA ls_col_req TYPE zif_okulailem_kmh_types=>ty_collection_notify_req.
-            from_json( EXPORTING iv_json = lv_body CHANGING cs_data = ls_col_req ).
+            from_json( EXPORTING iv_json = lo_request->get_cdata( )
+                       CHANGING  cs_data = ls_col_req ).
             send_json( io_response = lo_response
                        iv_status   = 200
                        is_data     = mo_service->collection_notification( ls_col_req ) ).
@@ -137,6 +176,18 @@ CLASS zcl_okulailem_kmh_http IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD check_method.
+    IF iv_actual = iv_expected.
+      rv_valid = abap_true.
+      RETURN.
+    ENDIF.
+    rv_valid = abap_false.
+    send_error( io_response = io_response
+                iv_status   = 405
+                iv_code     = zif_okulailem_kmh_types=>cs_response_code-invalid_request
+                iv_text     = |Bu operasyon icin { iv_expected } metodu kullanilmalidir| ).
+  ENDMETHOD.
+
   METHOD from_json.
     xco_cp_json=>data->from_string( iv_json )->apply( VALUE #(
       ( xco_cp_json=>transformation->camel_case_to_underscore )
@@ -153,6 +204,9 @@ CLASS zcl_okulailem_kmh_http IMPLEMENTATION.
     io_response->set_status( code   = iv_status
                              reason = COND #( WHEN iv_status = 200 THEN 'OK' ELSE 'Error' ) ).
     io_response->set_content_type( cv_content_type ).
+    " Kisisel veri iceren yanitlar ara katmanlarda cache'lenmemeli
+    io_response->set_header_field( name  = 'Cache-Control'
+                                   value = 'no-store' ).
     io_response->set_cdata( to_json( is_data ) ).
   ENDMETHOD.
 

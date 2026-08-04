@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "b7e3a2c1-0000-4000-9000-okulailemkmh1",
     "name": "Okul Ailem KMH - Banka Entegrasyonu",
-    "description": "Akbank Okul Ailem KMH (Arti Para) entegrasyon servisleri.\n\nSICF endpoint: {{baseUrl}} = https://<host>:<port>/sap/bc/okulailem_kmh\n\nKullanmadan once environment dosyasindaki host, port, sapClient, username, password degerlerini doldurun.\n\nDurum kodlari: 01=Basarili, 02=Ogrenci Bulunamadi, 03=Odeme Plani Bulunamadi, 04=Sozlesme mevcut, 98=Gecersiz istek, 99=Teknik hata. Is hatalari HTTP 200 + responseCode ile doner.",
+    "description": "Akbank Okul Ailem KMH (Arti Para) entegrasyon servisleri.\n\nSICF endpoint: {{baseUrl}} = https://<host>:<port>/sap/bc/okulailem_kmh\n\nREST semantigi: sorgulama operasyonlari GET (parametreler query string'de), durum degistiren bildirimler POST (JSON govde).\n\nKullanmadan once environment dosyasindaki host, port, username, password degerlerini doldurun.\n\nDurum kodlari: 01=Basarili, 02=Ogrenci Bulunamadi, 03=Odeme Plani Bulunamadi, 04=Sozlesme mevcut, 98=Gecersiz istek, 99=Teknik hata. Is hatalari HTTP 200 + responseCode ile doner.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -36,117 +36,128 @@
   ],
   "item": [
     {
-      "name": "1. Abone Sorgu",
+      "name": "1. Abone Sorgu (GET)",
       "request": {
-        "method": "POST",
-        "header": [
-          { "key": "Content-Type", "value": "application/json" }
-        ],
+        "method": "GET",
+        "header": [],
         "url": {
-          "raw": "{{baseUrl}}/subscriber-query?sap-client={{sapClient}}",
+          "raw": "{{baseUrl}}/subscriber-query?studentNo=2090&termInfo=2627&collectionType=EGITIM",
           "host": [ "{{baseUrl}}" ],
           "path": [ "subscriber-query" ],
           "query": [
-            { "key": "sap-client", "value": "{{sapClient}}" }
+            { "key": "studentNo", "value": "2090", "description": "Zorunlu - ogrenci numarasi" },
+            { "key": "termInfo", "value": "2627", "description": "Opsiyonel donem filtresi" },
+            { "key": "collectionType", "value": "EGITIM", "description": "Zorunlu - odeme turu" }
           ]
         },
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"studentNo\": \"2090\",\n  \"termInfo\": \"2627\",\n  \"collectionType\": \"EGITIM\"\n}"
-        },
-        "description": "Arti para basvurusu icin ogrencinin borc ozet bilgisini dondurur. termInfo opsiyoneldir."
+        "description": "Arti para basvurusu icin ogrencinin borc ozet bilgisini dondurur."
       },
       "response": []
     },
     {
-      "name": "2. Talimat KMH Bildirim Oncesi Sorgu",
+      "name": "2. Talimat KMH Bildirim Oncesi Sorgu (GET)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "if (body.planId) {",
+              "    pm.collectionVariables.set('planId', body.planId);",
+              "}"
+            ]
+          }
+        }
+      ],
       "request": {
-        "method": "POST",
-        "header": [
-          { "key": "Content-Type", "value": "application/json" }
-        ],
+        "method": "GET",
+        "header": [],
         "url": {
-          "raw": "{{baseUrl}}/instruction-prequery?sap-client={{sapClient}}",
+          "raw": "{{baseUrl}}/instruction-prequery?studentNo=2090&collectionType=EGITIM",
           "host": [ "{{baseUrl}}" ],
           "path": [ "instruction-prequery" ],
           "query": [
-            { "key": "sap-client", "value": "{{sapClient}}" }
+            { "key": "studentNo", "value": "2090", "description": "Zorunlu" },
+            { "key": "collectionType", "value": "EGITIM", "description": "Zorunlu" }
           ]
         },
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"studentNo\": \"2090\",\n  \"collectionType\": \"EGITIM\"\n}"
-        },
-        "description": "KMH bildirimi oncesi ogrencinin mevcut odeme plani bilgilerini sorgular. Yanittaki planId, 3. adimda kullanilir."
+        "description": "KMH bildirimi oncesi mevcut odeme plani bilgilerini sorgular. Yanittaki planId otomatik olarak {{planId}} degiskenine yazilir ve 3./4. adimda kullanilir."
       },
       "response": []
     },
     {
-      "name": "3. Talimat KMH Bildirim",
+      "name": "3. Talimat KMH Bildirim (POST)",
       "request": {
         "method": "POST",
         "header": [
           { "key": "Content-Type", "value": "application/json" }
         ],
         "url": {
-          "raw": "{{baseUrl}}/instruction-notification?sap-client={{sapClient}}",
+          "raw": "{{baseUrl}}/instruction-notification",
           "host": [ "{{baseUrl}}" ],
-          "path": [ "instruction-notification" ],
-          "query": [
-            { "key": "sap-client", "value": "{{sapClient}}" }
-          ]
+          "path": [ "instruction-notification" ]
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"studentNo\": \"2090\",\n  \"planId\": \"12345678\",\n  \"collectionType\": \"EGITIM\"\n}"
+          "raw": "{\n  \"studentNo\": \"2090\",\n  \"planId\": \"{{planId}}\",\n  \"collectionType\": \"EGITIM\"\n}"
         },
-        "description": "Ogrencinin KMH talimat bildirimini olusturur. Mukerrer talimatta 04 (Sozlesme mevcut) beklenir."
+        "description": "Ogrencinin KMH talimat bildirimini olusturur (durum degistirir, POST). Mukerrer talimatta 04 (Sozlesme mevcut) beklenir. planId, 2. adimdan otomatik gelir."
       },
       "response": []
     },
     {
-      "name": "4. KMH Taksitli Borclari Sorgulama",
+      "name": "4. KMH Taksitli Borclari Sorgulama (GET)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "const inst = body.paymentPlans?.[0]?.installments?.[0];",
+              "if (inst) {",
+              "    pm.collectionVariables.set('installmentId', inst.installmentId);",
+              "    pm.collectionVariables.set('installmentReferenceNo', inst.referenceNo);",
+              "}"
+            ]
+          }
+        }
+      ],
       "request": {
-        "method": "POST",
-        "header": [
-          { "key": "Content-Type", "value": "application/json" }
-        ],
+        "method": "GET",
+        "header": [],
         "url": {
-          "raw": "{{baseUrl}}/installment-debt-query?sap-client={{sapClient}}",
+          "raw": "{{baseUrl}}/installment-debt-query?studentNo=2090&planId={{planId}}&collectionType=EGITIM",
           "host": [ "{{baseUrl}}" ],
           "path": [ "installment-debt-query" ],
           "query": [
-            { "key": "sap-client", "value": "{{sapClient}}" }
+            { "key": "studentNo", "value": "2090", "description": "Zorunlu" },
+            { "key": "planId", "value": "{{planId}}", "description": "Opsiyonel - verilirse sadece bu plan doner" },
+            { "key": "collectionType", "value": "EGITIM", "description": "Zorunlu" }
           ]
         },
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"studentNo\": \"2090\",\n  \"planId\": \"12345678\",\n  \"collectionType\": \"EGITIM\"\n}"
-        },
-        "description": "Plan ve taksit detaylarini listeler. planId opsiyoneldir; verilirse sadece o plan doner. Yanittaki installments[].referenceNo, 5. adimda kullanilir."
+        "description": "Plan ve taksit detaylarini listeler. Ilk taksitin installmentId ve referenceNo degerleri otomatik olarak degiskenlere yazilir ve 5. adimda kullanilir."
       },
       "response": []
     },
     {
-      "name": "5. Tahsilat Bildirim",
+      "name": "5. Tahsilat Bildirim (POST)",
       "request": {
         "method": "POST",
         "header": [
           { "key": "Content-Type", "value": "application/json" }
         ],
         "url": {
-          "raw": "{{baseUrl}}/collection-notification?sap-client={{sapClient}}",
+          "raw": "{{baseUrl}}/collection-notification",
           "host": [ "{{baseUrl}}" ],
-          "path": [ "collection-notification" ],
-          "query": [
-            { "key": "sap-client", "value": "{{sapClient}}" }
-          ]
+          "path": [ "collection-notification" ]
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"studentNo\": \"2090\",\n  \"paymentAmount\": 50000,\n  \"paymentCurrency\": \"TRY\",\n  \"paymentDate\": \"2026-01-15\",\n  \"installmentId\": \"1\",\n  \"installmentReferenceNo\": \"8424c620-087c-f011-8151-bc97e1afd933\"\n}"
+          "raw": "{\n  \"studentNo\": \"2090\",\n  \"paymentAmount\": 50000,\n  \"paymentCurrency\": \"TRY\",\n  \"paymentDate\": \"2026-01-15\",\n  \"installmentId\": \"{{installmentId}}\",\n  \"installmentReferenceNo\": \"{{installmentReferenceNo}}\"\n}"
         },
-        "description": "Gerceklestirilen odeme/taksit tahsilatini sisteme bildirir."
+        "description": "Gerceklestirilen odeme/taksit tahsilatini sisteme bildirir (durum degistirir, POST). installmentId ve installmentReferenceNo, 4. adimdan otomatik gelir."
       },
       "response": []
     },
@@ -169,21 +180,15 @@
             }
           ],
           "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
+            "method": "GET",
+            "header": [],
             "url": {
-              "raw": "{{baseUrl}}/subscriber-query?sap-client={{sapClient}}",
+              "raw": "{{baseUrl}}/subscriber-query?studentNo=2090",
               "host": [ "{{baseUrl}}" ],
               "path": [ "subscriber-query" ],
               "query": [
-                { "key": "sap-client", "value": "{{sapClient}}" }
+                { "key": "studentNo", "value": "2090" }
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"studentNo\": \"2090\"\n}"
             },
             "description": "collectionType gonderilmiyor - responseCode 98 beklenir."
           },
@@ -205,27 +210,18 @@
             }
           ],
           "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
+            "method": "GET",
+            "header": [],
             "url": {
-              "raw": "{{baseUrl}}/unknown-operation?sap-client={{sapClient}}",
+              "raw": "{{baseUrl}}/unknown-operation",
               "host": [ "{{baseUrl}}" ],
-              "path": [ "unknown-operation" ],
-              "query": [
-                { "key": "sap-client", "value": "{{sapClient}}" }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{}"
+              "path": [ "unknown-operation" ]
             }
           },
           "response": []
         },
         {
-          "name": "GET ile cagri (HTTP 405 bekleniyor)",
+          "name": "Yanlis HTTP metodu (405 bekleniyor)",
           "event": [
             {
               "listen": "test",
@@ -243,13 +239,11 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/subscriber-query?sap-client={{sapClient}}",
+              "raw": "{{baseUrl}}/collection-notification",
               "host": [ "{{baseUrl}}" ],
-              "path": [ "subscriber-query" ],
-              "query": [
-                { "key": "sap-client", "value": "{{sapClient}}" }
-              ]
-            }
+              "path": [ "collection-notification" ]
+            },
+            "description": "Bildirim operasyonu GET ile cagriliyor - HTTP 405 beklenir."
           },
           "response": []
         }
