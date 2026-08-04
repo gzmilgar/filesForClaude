@@ -91,18 +91,26 @@ Akbank ──mTLS/OAuth2──▶ SAP API Management ──▶ S/4HANA
 - **Katman ayrımı:** HTTP katmanı ile iş mantığı ayrıdır; iş mantığı unit
   test edilebilir (`zcl_okulailem_kmh_srv_test`).
 
-## Kurulum adımları (ADT)
+## Kurulum adımları (on-premise / SICF)
+
+Handler sınıfı klasik ICF arayüzünü (`IF_HTTP_EXTENSION`) implemente eder.
 
 1. Paket oluştur (örn. `ZOKULAILEM_KMH`), dört ABAP nesnesini içeri al.
-2. **HTTP Service** artifact'i oluştur (örn. `Z_OKULAILEM_KMH`), handler
-   olarak `ZCL_OKULAILEM_KMH_HTTP` ata. URL:
-   `/sap/bc/http/sap/z_okulailem_kmh`.
-3. Inbound iletişim için **Communication Scenario + Arrangement** tanımla
-   (banka için ayrı communication user; sertifika/mTLS veya OAuth2).
-4. API Management'ta proxy oluştur: banka yalnızca API Management'a erişir,
+2. **SICF** (tx `SICF`) üzerinde `/sap/bc/` altında servis node'u oluştur
+   (örn. `okulailem_kmh`), **Handler List**'e `ZCL_OKULAILEM_KMH_HTTP`
+   sınıfını ekle ve servisi aktive et. Endpoint'ler node altına path
+   olarak düşer: `/sap/bc/okulailem_kmh/subscriber-query` vb.
+3. Yetkilendirme: SICF servisleri **`S_SERVICE`** yetki nesnesi ile
+   kontrol edilir — bankanın servis kullanıcısının rolüne bu servisi
+   ekleyin. (ADT "HTTP Service" artifact'i kullanılsaydı `S_START`
+   gerekirdi; cloud-ready ortamlarda handler karşılığı
+   `IF_HTTP_SERVICE_EXTENSION`'dır.)
+4. Banka için ayrı servis/communication user tanımla; kimlik doğrulama
+   sertifika (mTLS) veya OAuth2 ile yapılmalı, basic auth'tan kaçının.
+5. API Management'ta proxy oluştur: banka yalnızca API Management'a erişir,
    S/4 host'u dışarı açılmaz. IP allowlist + rate limit burada uygulanır.
-5. `TODO` işaretli noktalara veri kaynağını bağla (öğrenci/plan/taksit
-   verisinin bulunduğu released CDS view veya Z-tablolar).
+6. `TODO` işaretli noktalara veri kaynağını bağla (öğrenci/plan/taksit
+   verisinin bulunduğu CDS view veya Z-tablolar).
 
 ## Açık konular (bankayla netleştirilecek)
 
