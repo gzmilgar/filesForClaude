@@ -1,0 +1,407 @@
+openapi: 3.0.3
+info:
+  title: Okul Ailem KMH Arti Para Entegrasyon API
+  description: >
+    Akbank Okul Ailem KMH (Arti Para) entegrasyonu icin kurum tarafinda
+    yayinlanan REST servisleri. Banka bu servisleri cagirarak ogrenci/borc
+    sorgulama ve talimat-tahsilat bildirimlerini gerceklestirir.
+    Tum operasyonlar islem odakli oldugu icin POST olarak modellenmistir.
+  version: 1.0.0
+  contact:
+    email: gzmilgar@gmail.com
+
+servers:
+  - url: https://{host}/okul-ailem/kmh/v1
+    variables:
+      host:
+        default: api.example.com
+        description: API Management / S4 host adresi
+
+security:
+  - oauth2ClientCredentials: []
+
+tags:
+  - name: Sorgulama
+  - name: Bildirim
+
+paths:
+  /subscriber-query:
+    post:
+      tags: [Sorgulama]
+      operationId: subscriberQuery
+      summary: "1. Abone Sorgu"
+      description: >
+        Okul Ailem Mobil uzerinden arti para basvurulari icin ogrencinin
+        borc ozet bilgisini dondurur.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubscriberQueryRequest'
+      responses:
+        '200':
+          description: Islem sonucu (is hatalari da responseCode ile doner)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriberQueryResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /instruction-prequery:
+    post:
+      tags: [Sorgulama]
+      operationId: instructionPreQuery
+      summary: "2. Talimat KMH Bildirim Oncesi Sorgu"
+      description: >
+        KMH bildirimi yapilmadan once ogrencinin mevcut odeme plani
+        bilgilerini sorgular.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InstructionPreQueryRequest'
+      responses:
+        '200':
+          description: Islem sonucu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstructionPreQueryResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /instruction-notification:
+    post:
+      tags: [Bildirim]
+      operationId: instructionNotification
+      summary: "3. Talimat KMH Bildirim"
+      description: Ogrencinin KMH talimat bildirimi islemini gerceklestirir.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InstructionNotificationRequest'
+      responses:
+        '200':
+          description: Islem sonucu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseHeader'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /installment-debt-query:
+    post:
+      tags: [Sorgulama]
+      operationId: installmentDebtQuery
+      summary: "4. KMH Taksitli Borclari Sorgulama"
+      description: Ogrenciye ait taksitli borc planlarinin detaylarini listeler.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InstallmentDebtQueryRequest'
+      responses:
+        '200':
+          description: Islem sonucu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstallmentDebtQueryResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /collection-notification:
+    post:
+      tags: [Bildirim]
+      operationId: collectionNotification
+      summary: "5. Tahsilat Bildirim"
+      description: Gerceklestirilen odeme/taksit tahsilatini sisteme bildirir.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectionNotificationRequest'
+      responses:
+        '200':
+          description: Islem sonucu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseHeader'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+components:
+  securitySchemes:
+    oauth2ClientCredentials:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://{host}/oauth/token
+          scopes: {}
+
+  responses:
+    BadRequest:
+      description: Gecersiz istek (JSON parse / sema hatasi)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ResponseHeader'
+    Unauthorized:
+      description: Kimlik dogrulama hatasi
+    ServerError:
+      description: Beklenmeyen teknik hata
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ResponseHeader'
+
+  schemas:
+    ResponseHeader:
+      type: object
+      description: Tum yanitlarda ortak sonuc alanlari
+      required: [responseCode, responseDescription]
+      properties:
+        responseCode:
+          type: string
+          description: >
+            Islem sonuc kodu.
+            01=Basarili, 02=Ogrenci bulunamadi, 03=Odeme plani bulunamadi,
+            04=Ogrencinin sozlesmesi mevcut, 98=Gecersiz istek, 99=Teknik hata
+          example: "01"
+        responseDescription:
+          type: string
+          example: "Basarili"
+
+    SubscriberQueryRequest:
+      type: object
+      required: [studentNo, collectionType]
+      properties:
+        studentNo:
+          type: string
+          description: Ogrenciye ait benzersiz numara
+          example: "2090"
+        termInfo:
+          type: string
+          description: Opsiyonel donem filtresi (orn. 2627 = 2026-2027)
+          example: "2627"
+        collectionType:
+          type: string
+          description: Odeme turu
+          example: "EGITIM"
+
+    SubscriberQueryResponse:
+      allOf:
+        - $ref: '#/components/schemas/ResponseHeader'
+        - type: object
+          properties:
+            studentNo:
+              type: string
+              example: "2090"
+            totalAmount:
+              type: number
+              format: double
+              description: Borc toplam tutari
+              example: 150000
+            installmentCount:
+              type: integer
+              description: Odenecek taksit adedi
+              example: 3
+            maturityStartDate:
+              type: string
+              format: date
+              description: Ilk taksit vadesi
+              example: "2026-01-15"
+            firstName:
+              type: string
+              example: "OZGUN"
+            lastName:
+              type: string
+              example: "KUS"
+            termInfo:
+              type: string
+              description: Egitim-ogretim donemi
+              example: "2627"
+
+    InstructionPreQueryRequest:
+      type: object
+      required: [studentNo, collectionType]
+      properties:
+        studentNo:
+          type: string
+          example: "2090"
+        collectionType:
+          type: string
+          example: "EGITIM"
+
+    InstructionPreQueryResponse:
+      allOf:
+        - $ref: '#/components/schemas/ResponseHeader'
+        - type: object
+          properties:
+            nationalId:
+              type: string
+              description: Ogrencinin TC kimlik numarasi (KVKK - loglarda maskelenir)
+              example: "12345678901"
+            studentNo:
+              type: string
+              example: "2090"
+            fullName:
+              type: string
+              example: "OZGUN KUS"
+            planId:
+              type: string
+              description: Odeme planina ait tekil (unique) ID
+              example: "12345678"
+            planName:
+              type: string
+              example: "3 Taksit"
+            planSeason:
+              type: string
+              description: Donem bilgisi
+              example: "2026-2027"
+            referenceNo:
+              type: string
+              description: Islem referans numarasi
+              example: "8424c620-087c-f011-8151-bc97e1afd933"
+
+    InstructionNotificationRequest:
+      type: object
+      required: [studentNo, planId, collectionType]
+      properties:
+        studentNo:
+          type: string
+          example: "2090"
+        planId:
+          type: string
+          description: Odeme planinin unique ID'si
+          example: "12345678"
+        collectionType:
+          type: string
+          example: "EGITIM"
+
+    InstallmentDebtQueryRequest:
+      type: object
+      required: [studentNo, collectionType]
+      properties:
+        studentNo:
+          type: string
+          example: "2090"
+        planId:
+          type: string
+          description: Opsiyonel - verilirse sadece bu plan doner
+          example: "12345678"
+        collectionType:
+          type: string
+          example: "EGITIM"
+
+    InstallmentDebtQueryResponse:
+      allOf:
+        - $ref: '#/components/schemas/ResponseHeader'
+        - type: object
+          properties:
+            studentNo:
+              type: string
+              example: "2090"
+            fullName:
+              type: string
+              example: "OZGUN KUS"
+            paymentPlans:
+              type: array
+              items:
+                $ref: '#/components/schemas/PaymentPlan'
+
+    PaymentPlan:
+      type: object
+      properties:
+        planId:
+          type: string
+          example: "12345678"
+        planName:
+          type: string
+          example: "3 Taksit"
+        planSeason:
+          type: string
+          example: "2025-2026"
+        totalAmount:
+          type: number
+          format: double
+          example: 150000
+        collectionType:
+          type: string
+          example: "EGITIM"
+        currency:
+          type: string
+          description: ISO 4217 para birimi
+          example: "TRY"
+        installments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Installment'
+
+    Installment:
+      type: object
+      properties:
+        installmentId:
+          type: string
+          example: "1"
+        installmentAmount:
+          type: number
+          format: double
+          example: 50000
+        dueDate:
+          type: string
+          format: date
+          example: "2026-01-15"
+        referenceNo:
+          type: string
+          example: "8424c620-087c-f011-8151-bc97e1afd933"
+
+    CollectionNotificationRequest:
+      type: object
+      required:
+        - studentNo
+        - paymentAmount
+        - paymentCurrency
+        - paymentDate
+        - installmentId
+        - installmentReferenceNo
+      properties:
+        studentNo:
+          type: string
+          example: "2090"
+        paymentAmount:
+          type: number
+          format: double
+          description: Odenen miktar
+          example: 50000
+        paymentCurrency:
+          type: string
+          description: ISO 4217 para birimi
+          example: "TRY"
+        paymentDate:
+          type: string
+          format: date
+          description: Odeme gerceklesme tarihi
+          example: "2026-01-15"
+        installmentId:
+          type: string
+          description: Odenen taksitin ID'si
+          example: "1"
+        installmentReferenceNo:
+          type: string
+          description: Taksitin referans numarasi
+          example: "8424c620-087c-f011-8151-bc97e1afd933"
