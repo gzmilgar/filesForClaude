@@ -1,0 +1,259 @@
+{
+  "info": {
+    "_postman_id": "b7e3a2c1-0000-4000-9000-okulailemkmh1",
+    "name": "Okul Ailem KMH - Banka Entegrasyonu",
+    "description": "Akbank Okul Ailem KMH (Arti Para) entegrasyon servisleri.\n\nSICF endpoint: {{baseUrl}} = https://<host>:<port>/sap/bc/okulailem_kmh\n\nKullanmadan once environment dosyasindaki host, port, sapClient, username, password degerlerini doldurun.\n\nDurum kodlari: 01=Basarili, 02=Ogrenci Bulunamadi, 03=Odeme Plani Bulunamadi, 04=Sozlesme mevcut, 98=Gecersiz istek, 99=Teknik hata. Is hatalari HTTP 200 + responseCode ile doner.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "basic",
+    "basic": [
+      { "key": "username", "value": "{{username}}", "type": "string" },
+      { "key": "password", "value": "{{password}}", "type": "string" }
+    ]
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('HTTP 200 dondu', function () {",
+          "    pm.response.to.have.status(200);",
+          "});",
+          "",
+          "pm.test('Yanit JSON ve responseCode iceriyor', function () {",
+          "    const body = pm.response.json();",
+          "    pm.expect(body).to.have.property('responseCode');",
+          "    pm.expect(body).to.have.property('responseDescription');",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "https://{{host}}:{{port}}/sap/bc/okulailem_kmh" }
+  ],
+  "item": [
+    {
+      "name": "1. Abone Sorgu",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/subscriber-query?sap-client={{sapClient}}",
+          "host": [ "{{baseUrl}}" ],
+          "path": [ "subscriber-query" ],
+          "query": [
+            { "key": "sap-client", "value": "{{sapClient}}" }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentNo\": \"2090\",\n  \"termInfo\": \"2627\",\n  \"collectionType\": \"EGITIM\"\n}"
+        },
+        "description": "Arti para basvurusu icin ogrencinin borc ozet bilgisini dondurur. termInfo opsiyoneldir."
+      },
+      "response": []
+    },
+    {
+      "name": "2. Talimat KMH Bildirim Oncesi Sorgu",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/instruction-prequery?sap-client={{sapClient}}",
+          "host": [ "{{baseUrl}}" ],
+          "path": [ "instruction-prequery" ],
+          "query": [
+            { "key": "sap-client", "value": "{{sapClient}}" }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentNo\": \"2090\",\n  \"collectionType\": \"EGITIM\"\n}"
+        },
+        "description": "KMH bildirimi oncesi ogrencinin mevcut odeme plani bilgilerini sorgular. Yanittaki planId, 3. adimda kullanilir."
+      },
+      "response": []
+    },
+    {
+      "name": "3. Talimat KMH Bildirim",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/instruction-notification?sap-client={{sapClient}}",
+          "host": [ "{{baseUrl}}" ],
+          "path": [ "instruction-notification" ],
+          "query": [
+            { "key": "sap-client", "value": "{{sapClient}}" }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentNo\": \"2090\",\n  \"planId\": \"12345678\",\n  \"collectionType\": \"EGITIM\"\n}"
+        },
+        "description": "Ogrencinin KMH talimat bildirimini olusturur. Mukerrer talimatta 04 (Sozlesme mevcut) beklenir."
+      },
+      "response": []
+    },
+    {
+      "name": "4. KMH Taksitli Borclari Sorgulama",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/installment-debt-query?sap-client={{sapClient}}",
+          "host": [ "{{baseUrl}}" ],
+          "path": [ "installment-debt-query" ],
+          "query": [
+            { "key": "sap-client", "value": "{{sapClient}}" }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentNo\": \"2090\",\n  \"planId\": \"12345678\",\n  \"collectionType\": \"EGITIM\"\n}"
+        },
+        "description": "Plan ve taksit detaylarini listeler. planId opsiyoneldir; verilirse sadece o plan doner. Yanittaki installments[].referenceNo, 5. adimda kullanilir."
+      },
+      "response": []
+    },
+    {
+      "name": "5. Tahsilat Bildirim",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/collection-notification?sap-client={{sapClient}}",
+          "host": [ "{{baseUrl}}" ],
+          "path": [ "collection-notification" ],
+          "query": [
+            { "key": "sap-client", "value": "{{sapClient}}" }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentNo\": \"2090\",\n  \"paymentAmount\": 50000,\n  \"paymentCurrency\": \"TRY\",\n  \"paymentDate\": \"2026-01-15\",\n  \"installmentId\": \"1\",\n  \"installmentReferenceNo\": \"8424c620-087c-f011-8151-bc97e1afd933\"\n}"
+        },
+        "description": "Gerceklestirilen odeme/taksit tahsilatini sisteme bildirir."
+      },
+      "response": []
+    },
+    {
+      "name": "Hata senaryolari",
+      "item": [
+        {
+          "name": "Eksik zorunlu alan (98 bekleniyor)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responseCode 98 dondu', function () {",
+                  "    pm.expect(pm.response.json().responseCode).to.eql('98');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/subscriber-query?sap-client={{sapClient}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "subscriber-query" ],
+              "query": [
+                { "key": "sap-client", "value": "{{sapClient}}" }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentNo\": \"2090\"\n}"
+            },
+            "description": "collectionType gonderilmiyor - responseCode 98 beklenir."
+          },
+          "response": []
+        },
+        {
+          "name": "Bilinmeyen endpoint (HTTP 404 bekleniyor)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404 dondu', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/unknown-operation?sap-client={{sapClient}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "unknown-operation" ],
+              "query": [
+                { "key": "sap-client", "value": "{{sapClient}}" }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET ile cagri (HTTP 405 bekleniyor)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 405 dondu', function () {",
+                  "    pm.response.to.have.status(405);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/subscriber-query?sap-client={{sapClient}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "subscriber-query" ],
+              "query": [
+                { "key": "sap-client", "value": "{{sapClient}}" }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
