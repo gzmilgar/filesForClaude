@@ -162,6 +162,124 @@
       "response": []
     },
     {
+      "name": "ATS - Yillik/Donemlik Pesin",
+      "item": [
+        {
+          "name": "ATS 1. Borc Sorgu (GET)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const inv = body.invoices?.[0];",
+                  "if (inv) {",
+                  "    pm.collectionVariables.set('invoiceNo', inv.invoiceNo);",
+                  "    pm.collectionVariables.set('invoiceAmount', inv.invoiceAmount);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/debt-query?subscriberNo=2090&collectionType=EGITIM_PESIN",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "debt-query" ],
+              "query": [
+                { "key": "subscriberNo", "value": "2090", "description": "Zorunlu - abone no (ogrenci no/TCKN/VKN)" },
+                { "key": "collectionType", "value": "EGITIM_PESIN", "description": "Akis ayrimi (EGITIM_PESIN / YURT)" },
+                { "key": "term", "value": "2627", "description": "Opsiyonel donem filtresi", "disabled": true },
+                { "key": "dueDate", "value": "2026-09-15", "description": "Opsiyonel - o gun vadesi olan faturalar", "disabled": true }
+              ]
+            },
+            "description": "Abonenin odenebilir faturalarini listeler. Ilk faturanin invoiceNo degeri otomatik olarak {{invoiceNo}} degiskenine yazilir ve sonraki adimda kullanilir."
+          },
+          "response": []
+        },
+        {
+          "name": "ATS 2. Tahsilat Bildirim (POST)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payment-notification",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "payment-notification" ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subscriberNo\": \"2090\",\n  \"invoiceNo\": \"{{invoiceNo}}\",\n  \"collectionType\": \"EGITIM_PESIN\",\n  \"transactionDate\": \"2026-08-04\",\n  \"channelCode\": \"MOBIL\",\n  \"currency\": \"TRY\",\n  \"amount\": {{invoiceAmount}}\n}"
+            },
+            "description": "Odenen faturayi kuruma bildirir (durum degistirir, POST). invoiceNo ve amount, 1. adimdan otomatik gelir. Mukerrer bildirimde 07 (Zaten tahsil edilmis) beklenir."
+          },
+          "response": []
+        },
+        {
+          "name": "ATS 3. Tahsilat Iptal (POST)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payment-cancellation",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "payment-cancellation" ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"transactionReferenceNo\": \"8424c620-087c-f011-8151-bc97e1afd933\"\n}"
+            },
+            "description": "Ayni gun icinde yapilan tahsilati iptal eder. Farkli gune ait islemde 06 beklenir."
+          },
+          "response": []
+        },
+        {
+          "name": "ATS 4. Ana Mutabakat (GET)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reconciliation?reconciliationDate=2026-08-04&queryType=A",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "reconciliation" ],
+              "query": [
+                { "key": "reconciliationDate", "value": "2026-08-04", "description": "Zorunlu" },
+                { "key": "queryType", "value": "A", "description": "A: Ana, D: Detay (ana+detay birlikte)" },
+                { "key": "reconciliationType", "value": "FATURA", "description": "Bos = tumu", "disabled": true }
+              ]
+            },
+            "description": "Gun sonu adet/tutar kontrolu - islem tipi (FO/FT) bazinda toplamlar."
+          },
+          "response": []
+        },
+        {
+          "name": "ATS 4b. Detay Mutabakat (GET)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reconciliation?reconciliationDate=2026-08-04&queryType=D",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "reconciliation" ],
+              "query": [
+                { "key": "reconciliationDate", "value": "2026-08-04", "description": "Zorunlu" },
+                { "key": "queryType", "value": "D", "description": "Ana + kalem bazli detay birlikte doner" }
+              ]
+            },
+            "description": "Ana mutabakatta fark cikarsa kalem bazli detay bu sorguyla cekilir (abone no, fatura no, tutar, banka key)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Hata senaryolari",
       "item": [
         {

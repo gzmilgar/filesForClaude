@@ -22,7 +22,14 @@ security:
 
 tags:
   - name: Sorgulama
+    description: KMH (Okul Ailem, taksitli) akisi
   - name: Bildirim
+    description: KMH (Okul Ailem, taksitli) akisi
+  - name: ATS Pesin
+    description: >
+      Yillik/Donemlik Pesin tahsilat akisi (Online ATS standardi).
+      Talimat metotlari kapsam disidir. KMH ile ayni servis ve ortak
+      sonuc kodu setini kullanir; akislar collectionType ile ayrisir.
 
 paths:
   /subscriber-query:
@@ -177,6 +184,157 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '500': { $ref: '#/components/responses/ServerError' }
 
+  /debt-query:
+    get:
+      tags: [ATS Pesin]
+      operationId: debtQuery
+      summary: "ATS 1. Borc Sorgu"
+      description: >
+        Banka kanalindan abone no ile odenebilir faturalarin sorgulanmasi.
+        collectionType ile pesin/yurt akislari ayristirilir.
+      parameters:
+        - name: subscriberNo
+          in: query
+          required: true
+          schema: { type: string }
+          description: Abone no (ogrenci no / TCKN / VKN)
+          example: "2090"
+        - name: collectionType
+          in: query
+          required: false
+          schema: { type: string }
+          description: Akis ayrimi (orn. EGITIM_PESIN, YURT)
+          example: "EGITIM_PESIN"
+        - name: term
+          in: query
+          required: false
+          schema: { type: string }
+          description: Opsiyonel donem filtresi
+          example: "2627"
+        - name: dueDate
+          in: query
+          required: false
+          schema: { type: string, format: date }
+          description: Verilirse o gun vadesi olan faturalar doner
+        - name: bankCode
+          in: query
+          required: false
+          schema: { type: string }
+        - name: institutionCode
+          in: query
+          required: false
+          schema: { type: string }
+        - name: channelCode
+          in: query
+          required: false
+          schema: { type: string }
+          description: Sube, mobil, internet vb.
+      responses:
+        '200':
+          description: Islem sonucu (is hatalari da responseCode ile doner)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DebtQueryResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /payment-notification:
+    post:
+      tags: [ATS Pesin]
+      operationId: paymentNotification
+      summary: "ATS 2. Tahsilat Bildirim"
+      description: Borcu sorgulanan bir faturanin odemesini kuruma bildirir.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentNotificationRequest'
+      responses:
+        '200':
+          description: Islem sonucu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseHeader'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /payment-cancellation:
+    post:
+      tags: [ATS Pesin]
+      operationId: paymentCancellation
+      summary: "ATS 3. Tahsilat Iptal"
+      description: >
+        Odenen bir faturanin tahsilatinin iptali. Yalniz ayni gune ait
+        islem iptal edilebilir; aksi halde responseCode 06 doner.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentCancellationRequest'
+      responses:
+        '200':
+          description: Islem sonucu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseHeader'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /reconciliation:
+    get:
+      tags: [ATS Pesin]
+      operationId: reconciliation
+      summary: "ATS 4. Ana/Detay Mutabakat"
+      description: >
+        Gun sonu adet/tutar kontrolu. queryType=A yalniz ana listeyi,
+        queryType=D hem ana hem kalem bazli detay listeyi dondurur.
+      parameters:
+        - name: reconciliationDate
+          in: query
+          required: true
+          schema: { type: string, format: date }
+          example: "2026-08-04"
+        - name: queryType
+          in: query
+          required: true
+          schema: { type: string, enum: [A, D] }
+          description: "A: Ana mutabakat, D: Detay (ana + detay birlikte)"
+        - name: reconciliationType
+          in: query
+          required: false
+          schema: { type: string, enum: [FATURA] }
+          description: Bos = tumu. (TALIMAT kapsam disi)
+        - name: bankCode
+          in: query
+          required: false
+          schema: { type: string }
+        - name: institutionCode
+          in: query
+          required: false
+          schema: { type: string }
+        - name: userCode
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          description: Islem sonucu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconciliationResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
 components:
   securitySchemes:
     oauth2ClientCredentials:
@@ -211,9 +369,14 @@ components:
         responseCode:
           type: string
           description: >
-            Islem sonuc kodu.
-            01=Basarili, 02=Ogrenci bulunamadi, 03=Odeme plani bulunamadi,
-            04=Ogrencinin sozlesmesi mevcut, 98=Gecersiz istek, 99=Teknik hata
+            Islem sonuc kodu (KMH ve ATS akislari icin ortak set).
+            01=Basarili, 02=Abone/ogrenci bulunamadi,
+            03=Borc/odeme plani bulunamadi,
+            04=Sozlesme mevcut (bankanizdan talimatli),
+            05=Baska banka tarafindan talimatli,
+            06=Farkli gune ait islem iptal edilemez,
+            07=Zaten tahsil edilmis,
+            98=Gecersiz istek, 99=Teknik hata
           example: "01"
         responseDescription:
           type: string
@@ -395,3 +558,173 @@ components:
           type: string
           description: Taksitin referans numarasi
           example: "8424c620-087c-f011-8151-bc97e1afd933"
+
+    DebtQueryResponse:
+      allOf:
+        - $ref: '#/components/schemas/ResponseHeader'
+        - type: object
+          properties:
+            subscriberNo:
+              type: string
+              example: "2090"
+            invoices:
+              type: array
+              items:
+                $ref: '#/components/schemas/Invoice'
+
+    Invoice:
+      type: object
+      properties:
+        invoiceNo:
+          type: string
+          description: Kurumdaki fatura numarasi (unique)
+          example: "F2026-000123"
+        invoiceAmount:
+          type: number
+          format: double
+          example: 150000
+        invoiceTerm:
+          type: string
+          description: Faturanin kesildigi donem
+          example: "2627"
+        dueDate:
+          type: string
+          format: date
+          example: "2026-09-15"
+        currency:
+          type: string
+          description: Sabit TRY olabilir
+          example: "TRY"
+        debtorName:
+          type: string
+          example: "OZGUN KUS"
+        debtorTckn:
+          type: string
+          description: KVKK - loglarda maskelenir
+        debtorVkn:
+          type: string
+        description:
+          type: string
+
+    PaymentNotificationRequest:
+      type: object
+      required: [subscriberNo, invoiceNo]
+      properties:
+        subscriberNo:
+          type: string
+          example: "2090"
+        invoiceNo:
+          type: string
+          description: Odenen faturanin numarasi (unique)
+          example: "F2026-000123"
+        collectionType:
+          type: string
+          example: "EGITIM_PESIN"
+        transactionDate:
+          type: string
+          format: date
+          description: Verilmezse gunun tarihi kabul edilir
+        paymentMethod:
+          type: string
+        paymentDescription:
+          type: string
+        bankCode:
+          type: string
+        institutionCode:
+          type: string
+        channelCode:
+          type: string
+          description: Sube, internet, mobil, ATM vs
+        installmentSeqNo:
+          type: string
+          description: Pesin akista bos
+        invoiceTerm:
+          type: string
+        dueDate:
+          type: string
+          format: date
+        currency:
+          type: string
+          example: "TRY"
+        amount:
+          type: number
+          format: double
+          example: 150000
+        debtorName:
+          type: string
+        debtorTcknVkn:
+          type: string
+        description:
+          type: string
+        invoicingDate:
+          type: string
+          format: date
+
+    PaymentCancellationRequest:
+      type: object
+      required: [transactionReferenceNo]
+      properties:
+        transactionReferenceNo:
+          type: string
+          description: Iptal edilecek tahsilatin islem referans numarasi
+          example: "8424c620-087c-f011-8151-bc97e1afd933"
+        bankCode:
+          type: string
+        institutionCode:
+          type: string
+
+    ReconciliationResponse:
+      allOf:
+        - $ref: '#/components/schemas/ResponseHeader'
+        - type: object
+          properties:
+            reconciliationDate:
+              type: string
+              format: date
+              example: "2026-08-04"
+            mainList:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReconciliationMainItem'
+            detailList:
+              type: array
+              description: Yalniz queryType=D icin dolu
+              items:
+                $ref: '#/components/schemas/ReconciliationDetailItem'
+
+    ReconciliationMainItem:
+      type: object
+      properties:
+        transactionType:
+          type: string
+          description: "FO: Fatura Odeme, FT: Fatura Iptal"
+          enum: [FO, FT]
+        count:
+          type: integer
+          example: 42
+        totalAmount:
+          type: number
+          format: double
+          example: 6300000
+
+    ReconciliationDetailItem:
+      type: object
+      properties:
+        transactionType:
+          type: string
+          enum: [FO, FT]
+        subscriberNo:
+          type: string
+          example: "2090"
+        invoiceNo:
+          type: string
+          example: "F2026-000123"
+        transactionDate:
+          type: string
+          format: date
+        debtAmount:
+          type: number
+          format: double
+        bankKey:
+          type: string
+          description: Tahsilat banka key

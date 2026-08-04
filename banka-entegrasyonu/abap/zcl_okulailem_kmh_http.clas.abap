@@ -1,5 +1,8 @@
-"! <p class="shorttext synchronized" lang="tr">Okul Ailem KMH - HTTP servis handler (ICF)</p>
+"! <p class="shorttext synchronized" lang="tr">Banka Entegrasyonu - HTTP servis handler (ICF)</p>
 "! Klasik ICF (SICF) servisine baglanan handler sinifi.
+"! TEK servis altinda iki akisi barindirir:
+"!   - KMH (Okul Ailem, taksitli) operasyonlari
+"!   - ATS (Yillik/Donemlik Pesin) operasyonlari
 "! SICF'te /sap/bc/ altinda bir servis node'u olusturulup
 "! Handler List'e bu sinif eklenir; orn:
 "!   /sap/bc/okulailem_kmh/subscriber-query
@@ -18,18 +21,25 @@ CLASS zcl_okulailem_kmh_http DEFINITION
 
   PRIVATE SECTION.
     CONSTANTS: BEGIN OF cs_path,
+                 " KMH (Okul Ailem) akisi
                  subscriber_query    TYPE string VALUE '/subscriber-query',
                  instruction_prequery TYPE string VALUE '/instruction-prequery',
                  instruction_notify  TYPE string VALUE '/instruction-notification',
                  debt_query          TYPE string VALUE '/installment-debt-query',
                  collection_notify   TYPE string VALUE '/collection-notification',
+                 " ATS (Yillik/Donemlik Pesin) akisi
+                 ats_debt_query      TYPE string VALUE '/debt-query',
+                 ats_payment_notify  TYPE string VALUE '/payment-notification',
+                 ats_payment_cancel  TYPE string VALUE '/payment-cancellation',
+                 ats_reconciliation  TYPE string VALUE '/reconciliation',
                END OF cs_path.
 
     CONSTANTS: cv_content_type TYPE string VALUE 'application/json; charset=utf-8',
                cv_get          TYPE string VALUE 'GET',
                cv_post         TYPE string VALUE 'POST'.
 
-    DATA mo_service TYPE REF TO zcl_okulailem_kmh_service.
+    DATA mo_service     TYPE REF TO zcl_okulailem_kmh_service.
+    DATA mo_ats_service TYPE REF TO zcl_okulailem_ats_service.
 
     "! JSON govdesini ABAP yapisina cozer (camelCase -> underscore)
     METHODS from_json
@@ -66,7 +76,8 @@ CLASS zcl_okulailem_kmh_http IMPLEMENTATION.
 
   METHOD if_http_extension~handle_request.
 
-    mo_service = NEW zcl_okulailem_kmh_service( ).
+    mo_service     = NEW zcl_okulailem_kmh_service( ).
+    mo_ats_service = NEW zcl_okulailem_ats_service( ).
 
     DATA(lo_request)  = server->request.
     DATA(lo_response) = server->response.
@@ -149,6 +160,70 @@ CLASS zcl_okulailem_kmh_http IMPLEMENTATION.
             send_json( io_response = lo_response
                        iv_status   = 200
                        is_data     = mo_service->collection_notification( ls_col_req ) ).
+
+          "----------------------------------------------------------
+          " ATS (Yillik/Donemlik Pesin) - sorgular GET, bildirimler POST
+          "----------------------------------------------------------
+          WHEN cs_path-ats_debt_query.
+            IF check_method( iv_actual   = lv_method
+                             iv_expected = cv_get
+                             io_response = lo_response ) = abap_false.
+              RETURN.
+            ENDIF.
+            DATA(ls_ats_debt_req) = VALUE zif_okulailem_ats_types=>ty_debt_query_req(
+              subscriber_no    = lo_request->get_form_field( 'subscriberNo' )
+              collection_type  = lo_request->get_form_field( 'collectionType' )
+              term             = lo_request->get_form_field( 'term' )
+              due_date         = lo_request->get_form_field( 'dueDate' )
+              bank_code        = lo_request->get_form_field( 'bankCode' )
+              institution_code = lo_request->get_form_field( 'institutionCode' )
+              channel_code     = lo_request->get_form_field( 'channelCode' ) ).
+            send_json( io_response = lo_response
+                       iv_status   = 200
+                       is_data     = mo_ats_service->debt_query( ls_ats_debt_req ) ).
+
+          WHEN cs_path-ats_payment_notify.
+            IF check_method( iv_actual   = lv_method
+                             iv_expected = cv_post
+                             io_response = lo_response ) = abap_false.
+              RETURN.
+            ENDIF.
+            DATA ls_pay_req TYPE zif_okulailem_ats_types=>ty_payment_notify_req.
+            from_json( EXPORTING iv_json = lo_request->get_cdata( )
+                       CHANGING  cs_data = ls_pay_req ).
+            send_json( io_response = lo_response
+                       iv_status   = 200
+                       is_data     = mo_ats_service->payment_notification( ls_pay_req ) ).
+
+          WHEN cs_path-ats_payment_cancel.
+            IF check_method( iv_actual   = lv_method
+                             iv_expected = cv_post
+                             io_response = lo_response ) = abap_false.
+              RETURN.
+            ENDIF.
+            DATA ls_cancel_req TYPE zif_okulailem_ats_types=>ty_payment_cancel_req.
+            from_json( EXPORTING iv_json = lo_request->get_cdata( )
+                       CHANGING  cs_data = ls_cancel_req ).
+            send_json( io_response = lo_response
+                       iv_status   = 200
+                       is_data     = mo_ats_service->payment_cancellation( ls_cancel_req ) ).
+
+          WHEN cs_path-ats_reconciliation.
+            IF check_method( iv_actual   = lv_method
+                             iv_expected = cv_get
+                             io_response = lo_response ) = abap_false.
+              RETURN.
+            ENDIF.
+            DATA(ls_recon_req) = VALUE zif_okulailem_ats_types=>ty_recon_req(
+              reconciliation_date = lo_request->get_form_field( 'reconciliationDate' )
+              query_type          = lo_request->get_form_field( 'queryType' )
+              reconciliation_type = lo_request->get_form_field( 'reconciliationType' )
+              bank_code           = lo_request->get_form_field( 'bankCode' )
+              institution_code    = lo_request->get_form_field( 'institutionCode' )
+              user_code           = lo_request->get_form_field( 'userCode' ) ).
+            send_json( io_response = lo_response
+                       iv_status   = 200
+                       is_data     = mo_ats_service->reconciliation( ls_recon_req ) ).
 
           WHEN OTHERS.
             send_error( io_response = lo_response

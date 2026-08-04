@@ -15,15 +15,21 @@ INTERFACE zif_okulailem_kmh_types
            response_description TYPE string,
          END OF ty_response_header.
 
-  " Durum kodlari - banka dokumanindaki statu tablosu ile uyumlu.
-  " 98/99 kurum tarafinda eklenmistir, banka ile mutabik kalinmalidir.
+  " Durum kodlari - KMH ve ATS (pesin) akislari icin ORTAK set.
+  " 01-04 KMH dokumanindaki statu tablosu; 05-07 ATS dokumanindaki
+  " banka standart hata aciklamalarinin karsiligi (kodlari kurum
+  " belirleyip bankaya ayri dokumanla iletir); 98/99 kurum tarafi.
+  " Tum set banka ile mutabik kalinmalidir.
   CONSTANTS: BEGIN OF cs_response_code,
-               success           TYPE string VALUE '01',
-               student_not_found TYPE string VALUE '02',
-               plan_not_found    TYPE string VALUE '03',
-               contract_exists   TYPE string VALUE '04',
-               invalid_request   TYPE string VALUE '98',
-               technical_error   TYPE string VALUE '99',
+               success            TYPE string VALUE '01', " Islem basarili
+               student_not_found  TYPE string VALUE '02', " Abone/ogrenci bulunamadi
+               plan_not_found     TYPE string VALUE '03', " Borc/odeme plani bulunamadi
+               contract_exists    TYPE string VALUE '04', " Sozlesme mevcut / bankanizdan talimatli
+               other_bank_instr   TYPE string VALUE '05', " Baska banka tarafindan talimatli
+               cancel_wrong_day   TYPE string VALUE '06', " Farkli gune ait islem iptal edilemez
+               already_collected  TYPE string VALUE '07', " Zaten tahsil edilmis
+               invalid_request    TYPE string VALUE '98',
+               technical_error    TYPE string VALUE '99',
              END OF cs_response_code.
 
   "--------------------------------------------------------------

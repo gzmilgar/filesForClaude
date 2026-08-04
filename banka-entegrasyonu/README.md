@@ -1,24 +1,38 @@
-# Okul Ailem KMH (Artı Para) — Banka Entegrasyonu REST Servisleri
+# Banka Entegrasyonu REST Servisleri (Akbank)
 
-Akbank "Okul Ailem KMH Artı Para" entegrasyonu için kurum tarafında yayınlanan
-REST servislerinin **clean core uyumlu** tasarımı ve ABAP Cloud (Tier 1)
-iskelet implementasyonu. Banka dokümanındaki 5 metodun birebir karşılığıdır.
+Akbank entegrasyonu için kurum tarafında yayınlanan REST servisleri.
+**Tek SICF servisi** altında iki akış barındırır:
+
+- **KMH (Okul Ailem, taksitli)** — KMH dokümanındaki 5 metot
+- **ATS (Yıllık/Dönemlik Peşin)** — Online ATS standart dokümanındaki
+  Borç Sorgu, Tahsilat Bildirim, Tahsilat İptal ve Mutabakat metotları
+  (banka maili gereği Talimat metotları kapsam dışı)
+
+İki akış ortak altyapıyı paylaşır: aynı handler, aynı JSON dönüşümü, ortak
+yanıt başlığı (`responseCode`/`responseDescription`) ve ortak sonuç kodu
+seti. Akışlar `collectionType` alanıyla ayrışır (bankanın yurt/peşin
+ayrıştırma önerisiyle uyumlu).
 
 ## İçerik
 
 | Dosya | Açıklama |
 |---|---|
-| `openapi/okul-ailem-kmh-v1.yaml` | API sözleşmesi (OpenAPI 3.0) — banka ile paylaşılacak tek doğruluk kaynağı |
-| `abap/zif_okulailem_kmh_types.intf.abap` | İstek/yanıt veri tipleri ve durum kodu sabitleri |
-| `abap/zcl_okulailem_kmh_http.clas.abap` | HTTP handler (`IF_HTTP_SERVICE_EXTENSION`) — routing, JSON dönüşümü, hata yönetimi |
-| `abap/zcl_okulailem_kmh_service.clas.abap` | İş mantığı katmanı — 5 operasyon, doğrulama kuralları, TODO noktaları |
-| `abap/zcl_okulailem_kmh_srv_test.clas.abap` | ABAP Unit testleri (doğrulama kuralları) |
+| `openapi/okul-ailem-kmh-v1.yaml` | API sözleşmesi (OpenAPI 3.0) — KMH + ATS, banka ile paylaşılacak tek doğruluk kaynağı |
+| `abap/zif_okulailem_kmh_types.intf.abap` | KMH veri tipleri + **ortak** yanıt başlığı ve sonuç kodu sabitleri |
+| `abap/zif_okulailem_ats_types.intf.abap` | ATS (peşin) veri tipleri |
+| `abap/zcl_okulailem_kmh_http.clas.abap` | Ortak HTTP handler (`IF_HTTP_EXTENSION`) — iki akışın routing'i, JSON, hata yönetimi |
+| `abap/zcl_okulailem_kmh_service.clas.abap` | KMH iş mantığı — 5 operasyon, doğrulamalar, TODO noktaları |
+| `abap/zcl_okulailem_ats_service.clas.abap` | ATS iş mantığı — 4 operasyon, doğrulamalar, TODO noktaları |
+| `abap/zcl_okulailem_kmh_srv_test.clas.abap` | KMH ABAP Unit testleri |
+| `abap/zcl_okulailem_ats_srv_test.clas.abap` | ATS ABAP Unit testleri |
 
 ## Operasyonlar
 
 REST semantiği: **sorgulama operasyonları GET** (parametreler query
 string'de), **durum değiştiren bildirimler POST** (JSON gövde).
 SICF base path: `/sap/bc/okulailem_kmh`
+
+**KMH (Okul Ailem, taksitli):**
 
 | # | Banka dokümanındaki adı | Endpoint |
 |---|---|---|
@@ -27,6 +41,18 @@ SICF base path: `/sap/bc/okulailem_kmh`
 | 3 | Talimat KMH Bildirim | `POST /instruction-notification` |
 | 4 | KMH Taksitli Borçları Sorgulama | `GET /installment-debt-query?studentNo=..&planId=..&collectionType=..` |
 | 5 | Tahsilat Bildirim | `POST /collection-notification` |
+
+**ATS (Yıllık/Dönemlik Peşin):**
+
+| # | ATS dokümanındaki adı | Endpoint |
+|---|---|---|
+| 1 | Borç Sorgu | `GET /debt-query?subscriberNo=..&collectionType=..` |
+| 2 | Tahsilat Bildirim | `POST /payment-notification` |
+| 3 | Tahsilat İptal | `POST /payment-cancellation` |
+| 4 | Ana/Detay Mutabakat | `GET /reconciliation?reconciliationDate=..&queryType=A|D` |
+
+ATS Talimat İptal metodu banka maili gereği implemente edilmedi.
+Mutabakatta `queryType=D` doküman gereği hem ana hem detay listeyi döndürür.
 
 Not: GET parametreleri URL'de taşındığı için proxy/sunucu access
 log'larında görünür — `studentNo` gibi alanlar için log maskeleme
@@ -61,20 +87,24 @@ standardına geçildi; banka ile mutabakat gerekir.
 
 Tarihler ISO 8601 (`YYYY-MM-DD`), para birimi ISO 4217 (`TRY`).
 
-## Durum kodları
+## Durum kodları (KMH + ATS ortak set)
 
-Banka dokümanının sonundaki statü tablosu esas alındı. Dokümandaki örnek
-JSON'da geçen `"00"` ve `"000000"` biçimleri tabloyla çelişiyor —
-**kod seti bankayla netleştirilmelidir.**
+KMH dokümanının statü tablosu esas alındı; ATS dokümanındaki banka standart
+hata açıklamaları için 05-07 eklendi (ATS'de kodları kurum belirleyip
+bankaya ayrı dokümanla iletir). KMH örnek JSON'undaki `"00"`/`"000000"`
+biçimleri tabloyla çelişiyor — **kod seti bankayla netleştirilmelidir.**
 
-| Kod | Açıklama | Statü |
+| Kod | Açıklama | Kaynak |
 |---|---|---|
-| 01 | Başarılı | Başarılı |
-| 02 | Öğrenci Bulunamadı | Hata |
-| 03 | Ödeme Planı Bulunamadı | Hata |
-| 04 | Öğrencinin sözleşmesi mevcut | Hata |
-| 98 | Geçersiz istek (kurum tarafı eklendi) | Hata |
-| 99 | Teknik hata (kurum tarafı eklendi) | Hata |
+| 01 | Başarılı | KMH + ATS |
+| 02 | Abone/Öğrenci bulunamadı | KMH + ATS |
+| 03 | Borç / Ödeme planı bulunamadı | KMH + ATS |
+| 04 | Sözleşme mevcut / bankanızdan talimatlı | KMH + ATS |
+| 05 | Başka banka tarafından talimatlı | ATS |
+| 06 | Farklı güne ait işlem iptal edilemez | ATS (Tahsilat İptal) |
+| 07 | Zaten tahsil edilmiş | ATS (mükerrer tahsilat) |
+| 98 | Geçersiz istek (kurum tarafı eklendi) | Ortak |
+| 99 | Teknik hata (kurum tarafı eklendi) | Ortak |
 
 İş hataları (02–04) HTTP `200` + `responseCode` ile döner; yalnızca
 protokol/teknik hatalar HTTP `400/405/404/500` üretir.
@@ -121,13 +151,21 @@ Handler sınıfı klasik ICF arayüzünü (`IF_HTTP_EXTENSION`) implemente eder.
 ## Açık konular (bankayla netleştirilecek)
 
 - [ ] Alan adları: camelCase İngilizce set için mutabakat
-- [ ] Durum kodu seti: `01..04` mü, `000000` mı?
+- [ ] Durum kodu seti: `01..07` seti bankaya ayrı dokümanla iletilecek
+  (ATS gereksinimi); KMH'deki `000000` biçimiyle çelişki çözülecek
 - [ ] Tutar formatı: `150000` TL mi, kuruş mu? Ondalık ayracı?
 - [ ] Kimlik doğrulama yöntemi: mTLS mi, OAuth2 client credentials mı?
-- [ ] Mükerrer bildirim davranışı (idempotency): aynı `installmentReferenceNo`
-  ile ikinci tahsilat bildirimi nasıl ele alınacak?
-- [ ] KVKK: `nationalId` alanının dönülmesi zorunlu mu; maskeleme/sözleşme
-  gereksinimleri
+- [ ] Mükerrer bildirim davranışı (idempotency): KMH'de aynı
+  `installmentReferenceNo`, ATS'de aynı `invoiceNo` ikinci kez gelirse
+  07 mi dönülecek, ilk sonuç mu tekrarlanacak?
+- [ ] KVKK: `nationalId`/`debtorTckn` alanlarının dönülmesi zorunlu mu;
+  maskeleme/sözleşme gereksinimleri
+- [ ] ATS Tahsilat İptal peşin akışta kullanılacak mı (banka mailinde
+  Borç Sorgu – Tahsilat Bildirim – Mutabakat sayıldı, İptal sayılmadı)
+- [ ] ATS dokümanında `BORCLU_TCKN` ve `BORCLU_VKN` alanlarının ikisinin de
+  açıklaması "Vergi Numarası" — kopyala-yapıştır hatası, teyit edilecek
+- [ ] Yurt ödemeleri entegrasyonuyla birleşme: mevcut yurt servisi bu
+  yapıya taşınacak mı, `collectionType=YURT` ile mi ayrışacak?
 
 ## Güvenlik notları
 
