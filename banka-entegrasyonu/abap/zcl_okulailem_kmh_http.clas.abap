@@ -56,8 +56,10 @@ CLASS zcl_okulailem_kmh_http IMPLEMENTATION.
     mo_service = NEW zcl_okulailem_kmh_service( ).
 
     TRY.
-        " Tum operasyonlar islem odakli oldugu icin sadece POST kabul edilir
-        IF request->get_method( ) <> if_web_http_client=>post.
+        " Tum operasyonlar islem odakli oldugu icin sadece POST kabul edilir.
+        " Not: if_web_http_client=>post bir ENUM oldugu icin get_method( )'un
+        " string sonucu ile dogrudan karsilastirilamaz.
+        IF request->get_method( ) <> 'POST'.
           send_error( io_response = response
                       iv_status   = 405
                       iv_code     = zif_okulailem_kmh_types=>cs_response_code-invalid_request
